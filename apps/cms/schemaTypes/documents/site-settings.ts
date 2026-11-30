@@ -239,23 +239,6 @@ export default defineType({
           of: [defineArrayMember({ type: 'date' })]
         }),
         defineField({
-          name: 'allowTimeRequest',
-          title: 'Let customers request a delivery time',
-          type: 'boolean',
-          initialValue: true
-        }),
-        defineField({
-          name: 'timeWindow',
-          type: 'object',
-          options: { columns: 3 },
-          hidden: ({ parent }) => !parent?.allowTimeRequest,
-          fields: [
-            defineField({ name: 'start', type: 'string', initialValue: '08:00', validation: time }),
-            defineField({ name: 'end', type: 'string', initialValue: '18:00', validation: time }),
-            defineField({ name: 'slotMinutes', type: 'number', initialValue: 30 })
-          ]
-        }),
-        defineField({
           name: 'pickupEnabled',
           title: 'Offer pick up in store',
           type: 'boolean',

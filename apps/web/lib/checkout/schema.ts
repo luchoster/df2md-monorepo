@@ -35,10 +35,6 @@ export const checkoutRequestSchema = z.object({
           .trim()
           .regex(/^\d{5}(-\d{4})?$/, 'Enter a 5-digit ZIP code')
       }),
-      requestedTime: z
-        .string()
-        .regex(/^\d{2}:\d{2}$/)
-        .optional(),
       notes: z.string().trim().max(500).optional()
     }),
     z.object({ method: z.literal('pickup'), notes: z.string().trim().max(500).optional() })

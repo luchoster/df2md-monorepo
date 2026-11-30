@@ -10,13 +10,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Textarea } from '@/components/ui/textarea'
 import type {
@@ -26,7 +19,7 @@ import type {
   RecentOrder,
   SavedCard
 } from '@/lib/checkout/schema'
-import { formatDeliveryDate, formatSlot, timeSlots } from '@/lib/delivery'
+import { formatDeliveryDate } from '@/lib/delivery'
 import { formatPrice } from '@/lib/format'
 import { computeTotals, describeSchedule, fromCents, toCents } from '@/lib/pricing'
 import { cn } from '@/lib/utils'
@@ -39,8 +32,6 @@ export type CheckoutSettings = {
   pickupEnabled: boolean
   pickupNote: string
   storeAddress: string
-  allowTimeRequest: boolean
-  timeWindow: { start: string; end: string; slotMinutes: number }
 }
 
 /** Prefill from the signed-in customer's profile (null for guests). */
@@ -72,7 +63,6 @@ export function CheckoutForm({
 }) {
   const { ready, items, schedule } = useCart()
   const [method, setMethod] = useState<'delivery' | 'pickup'>('delivery')
-  const [time, setTime] = useState('any')
   const [errors, setErrors] = useState<Errors>({})
   const [problems, setProblems] = useState<string[]>([])
   const [verified, setVerified] = useState<CheckoutQuote | null>(null)
@@ -112,12 +102,6 @@ export function CheckoutForm({
     { discountPercent: settings.discountPercent, taxRatePercent: settings.taxRatePercent }
   )
   const totals = verified ?? estimate
-  const slots = timeSlots(
-    settings.timeWindow.start,
-    settings.timeWindow.end,
-    settings.timeWindow.slotMinutes
-  )
-
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
@@ -143,7 +127,6 @@ export function CheckoutForm({
                 state: 'NV',
                 postalCode: get('postalCode')
               },
-              requestedTime: time !== 'any' ? time : undefined,
               notes: get('notes') || undefined
             }
     }
@@ -306,24 +289,6 @@ export function CheckoutForm({
                       <option value="Henderson" />
                       <option value="Boulder City" />
                     </datalist>
-                    {settings.allowTimeRequest && (
-                      <div className="space-y-1.5 sm:col-span-3">
-                        <Label htmlFor="time">Preferred delivery time</Label>
-                        <Select value={time} onValueChange={setTime}>
-                          <SelectTrigger id="time" className="w-full bg-background">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="any">Any time</SelectItem>
-                            {slots.map((s) => (
-                              <SelectItem key={s} value={s}>
-                                Around {formatSlot(s)}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
                   </div>
                 ) : (
                   <p className="mt-5 flex items-start gap-2 rounded-lg bg-background p-4 text-sm">

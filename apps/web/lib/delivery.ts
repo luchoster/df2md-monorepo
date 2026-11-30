@@ -64,18 +64,3 @@ export function formatDeliveryDate(iso: string) {
     timeZone: 'UTC'
   }).format(new Date(Date.UTC(y!, m! - 1, d!, 12)))
 }
-
-/** Time slots for a delivery request, e.g. 08:00–18:00 every 30 min. */
-export function timeSlots(start = '08:00', end = '18:00', step = 30) {
-  const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5))
-  const out: string[] = []
-  for (let t = toMin(start); t <= toMin(end); t += Math.max(5, step)) {
-    out.push(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`)
-  }
-  return out
-}
-
-export const formatSlot = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number)
-  return `${((h! + 11) % 12) + 1}:${String(m).padStart(2, '0')} ${h! < 12 ? 'AM' : 'PM'}`
-}

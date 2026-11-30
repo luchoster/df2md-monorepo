@@ -36,13 +36,7 @@ export default async function CheckoutPage() {
         pickupEnabled: d?.pickupEnabled !== false,
         pickupNote: d?.pickupNote ?? 'Your items will be available for pick up in 1 hour or less.',
         storeAddress:
-          settings?.contact?.address ?? '1550 W. Horizon Ridge Pkwy, Suite N\nHenderson, NV 89012',
-        allowTimeRequest: d?.allowTimeRequest !== false,
-        timeWindow: {
-          start: d?.timeWindow?.start ?? '08:00',
-          end: d?.timeWindow?.end ?? '18:00',
-          slotMinutes: d?.timeWindow?.slotMinutes ?? 30
-        }
+          settings?.contact?.address ?? '1550 W. Horizon Ridge Pkwy, Suite N\nHenderson, NV 89012'
       }}
     />
   )
