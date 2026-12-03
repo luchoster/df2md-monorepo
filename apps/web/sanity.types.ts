@@ -921,12 +921,6 @@ export type SiteSettings = {
     cutoffTime?: string;
     noDeliveryDays?: Array<string>;
     holidays?: Array<string>;
-    allowTimeRequest?: boolean;
-    timeWindow?: {
-      start?: string;
-      end?: string;
-      slotMinutes?: number;
-    };
     pickupEnabled?: boolean;
     pickupNote?: string;
     zipCodes?: Array<string>;
@@ -5228,12 +5222,6 @@ export type SETTINGS_QUERY_RESULT =
         cutoffTime?: string;
         noDeliveryDays?: Array<string>;
         holidays?: Array<string>;
-        allowTimeRequest?: boolean;
-        timeWindow?: {
-          start?: string;
-          end?: string;
-          slotMinutes?: number;
-        };
         pickupEnabled?: boolean;
         pickupNote?: string;
         zipCodes?: Array<string>;

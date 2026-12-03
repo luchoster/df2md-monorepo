@@ -1,6 +1,6 @@
 import 'server-only'
 import { renderNewOrderEmail } from '@df2md/emails'
-import { formatDeliveryDate, formatSlot } from '@/lib/delivery'
+import { formatDeliveryDate } from '@/lib/delivery'
 import { formatPhone } from '@/lib/format'
 import { siteOrigin } from '@/lib/site-url'
 import { createAdminClient } from '@/lib/supabase/server'
@@ -37,7 +37,6 @@ export async function buildNewOrderEmail(orderId: string) {
       kind: o.kind,
       fulfillment: o.fulfillment,
       deliveryDate,
-      requestedTime: o.requested_time ? `around ${formatSlot(o.requested_time)}` : null,
       address: o.address,
       notes: o.notes,
       customerName: o.customer_name,

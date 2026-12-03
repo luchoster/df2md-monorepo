@@ -6,16 +6,16 @@ import { hadAutoshipBefore } from '@/lib/checkout/first-autoship'
 import { quoteCart } from '@/lib/checkout/quote'
 import { findRecentMatchingOrder } from '@/lib/checkout/recent-order'
 import { type CheckoutResponse, checkoutRequestSchema, type SavedCard } from '@/lib/checkout/schema'
-import { formatDeliveryDate, formatSlot } from '@/lib/delivery'
+import { formatDeliveryDate } from '@/lib/delivery'
 import { clampSchedule, describeSchedule } from '@/lib/pricing'
 import { siteOrigin } from '@/lib/site-url'
 import { findCustomer, getTaxRateId, stripe } from '@/lib/stripe'
 
 const reply = (body: CheckoutResponse, status = 200) => NextResponse.json(body, { status })
 
-/** "Delivery Thursday, Oct 23, around 2:00 PM" for Stripe's receipt */
-const receiptNote = (method: 'delivery' | 'pickup', date: string, time?: string) =>
-  `${method === 'pickup' ? 'Store pickup' : 'Delivery'} ${formatDeliveryDate(date)}${time ? `, around ${formatSlot(time)}` : ''}`
+/** "Delivery Thursday, Oct 23" for Stripe's receipt */
+const receiptNote = (method: 'delivery' | 'pickup', date: string) =>
+  `${method === 'pickup' ? 'Store pickup' : 'Delivery'} ${formatDeliveryDate(date)}`
 
 /**
  * Validates the checkout form, re-prices the cart from Sanity and creates a Stripe Checkout
@@ -97,8 +97,7 @@ export async function POST(req: NextRequest) {
               `${f.address.city}, ${f.address.state} ${f.address.postalCode}`
             ]
               .filter(Boolean)
-              .join(', '),
-            requested_time: f.requestedTime ?? ''
+              .join(', ')
           }
         : {}),
       notes: f.notes ?? '',
@@ -167,7 +166,7 @@ export async function POST(req: NextRequest) {
               metadata,
               setup_future_usage: 'off_session',
               // Shown on Stripe's receipt
-              description: receiptNote(f.method, quote.deliveryDate, metadata.requested_time)
+              description: receiptNote(f.method, quote.deliveryDate)
             }
           }),
       // only used when a payment method needs a redirect (e.g. some bank authentications)

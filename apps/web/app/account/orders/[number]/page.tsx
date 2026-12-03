@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, MapPin, Package, Receipt, Repeat, Store, Truck } from 'lucide-react'
+import { ArrowLeft, MapPin, Package, Receipt, Repeat, Store, Truck } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -8,7 +8,7 @@ import { Separator } from '@/components/ui/separator'
 import { getOrder } from '@/lib/account/data'
 import { cents, formatDate, orderLabel } from '@/lib/account/format'
 import { requireUser } from '@/lib/account/session'
-import { formatDeliveryDate, formatSlot } from '@/lib/delivery'
+import { formatDeliveryDate } from '@/lib/delivery'
 import { formatPhone, formatPhoneHref } from '@/lib/format'
 import { getProductThumbs, getSettings } from '@/sanity/lib/fetchers'
 
@@ -166,12 +166,6 @@ export default async function OrderPage({ params }: PageProps<'/account/orders/[
             <div className="space-y-3 text-sm">
               {order.delivery_date && (
                 <p className="font-medium">{formatDeliveryDate(order.delivery_date)}</p>
-              )}
-              {order.requested_time && (
-                <p className="flex items-center gap-2 text-muted-foreground">
-                  <Clock className="size-4" aria-hidden />
-                  Around {formatSlot(order.requested_time)}
-                </p>
               )}
               {pickup ? (
                 <p className="whitespace-pre-line text-muted-foreground">

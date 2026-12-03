@@ -447,8 +447,6 @@ const settingsDoc: Doc = {
     address: '1550 W. Horizon Ridge Pkwy, Suite N\nHenderson, NV 89012'
   },
   delivery: {
-    allowTimeRequest: true,
-    timeWindow: { start: '08:00', end: '18:00', slotMinutes: 30 },
     pickupEnabled: true,
     pickupNote: 'Your items will be available for pick up in 1 hour or less.',
     noDeliveryDays: [],

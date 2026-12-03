@@ -18,8 +18,6 @@ export type NewOrderEmailProps = {
     fulfillment: 'delivery' | 'pickup'
     /** Already formatted: "Thursday, October 23" */
     deliveryDate: string | null
-    /** Already formatted: "around 2:00 pm" */
-    requestedTime: string | null
     address: string | null
     notes: string | null
     customerName: string | null
@@ -49,7 +47,7 @@ export function NewOrderEmail({ store, order, stripeUrl }: NewOrderEmailProps) {
   const renewal = order.kind === 'autoship_renewal'
   const pickup = order.fulfillment === 'pickup'
   const title = `${renewal ? 'Autoship renewal' : 'New order'} #${order.number}`
-  const when = [order.deliveryDate, order.requestedTime].filter(Boolean).join(', ')
+  const when = order.deliveryDate ?? ''
   return (
     <Layout
       store={store}
@@ -203,7 +201,6 @@ NewOrderEmail.PreviewProps = {
     kind: 'order',
     fulfillment: 'delivery',
     deliveryDate: 'Thursday, October 23',
-    requestedTime: 'around 2:00 pm',
     address: '123 Example St, Henderson, NV 89012',
     notes: 'Leave by the side gate',
     customerName: 'Sample Customer',
