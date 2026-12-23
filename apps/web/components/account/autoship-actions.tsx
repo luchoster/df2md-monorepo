@@ -82,6 +82,8 @@ function EditDialog({ autoship, nextDate, minDate, maxDate }: Props) {
     setOpen(false)
   )
   const e = state.fieldErrors ?? {}
+  const paused = autoship.status === 'paused'
+  const pausedNoteId = `paused-${autoship.id}`
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
@@ -100,7 +102,17 @@ function EditDialog({ autoship, nextDate, minDate, maxDate }: Props) {
         <form action={action} className="space-y-5" noValidate>
           <input type="hidden" name="id" value={autoship.id} />
           <input type="hidden" name="interval" value={interval} />
-          {state.error && <FormMessage>{state.error}</FormMessage>}
+          {paused ? (
+            <p
+              id={pausedNoteId}
+              role="status"
+              className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              This Autoship is paused. Resume it first, then change the schedule.
+            </p>
+          ) : (
+            state.error && <FormMessage>{state.error}</FormMessage>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor={`count-${autoship.id}`}>Deliver every</Label>
@@ -173,7 +185,11 @@ function EditDialog({ autoship, nextDate, minDate, maxDate }: Props) {
                 Cancel
               </Button>
             </DialogClose>
-            <Button type="submit" disabled={pending}>
+            <Button
+              type="submit"
+              disabled={pending || paused}
+              aria-describedby={paused ? pausedNoteId : undefined}
+            >
               {pending ? 'Saving…' : 'Save changes'}
             </Button>
           </DialogFooter>

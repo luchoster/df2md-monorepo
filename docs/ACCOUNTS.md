@@ -91,5 +91,8 @@ password = a Resend API key, from `orders@dogfood2mydoor.com` on a verified doma
   date with no proration, so nobody is charged early; the new schedule starts from that date.
 - **Pausing** uses Stripe's `pause_collection` (`void`): renewals are skipped and no order is
   created until the customer resumes.
+- **A paused Autoship must be resumed before its schedule can be edited**: Stripe won't create the
+  invoice that setting `trial_end` needs while a subscription is paused, so the edit dialog shows a
+  note and disables saving, and `updateAutoship` returns the same message without calling Stripe.
 - Row-level security: customers read and edit only their own profile and dogs, and only read their
   own orders. Orders are written with the secret key only.
