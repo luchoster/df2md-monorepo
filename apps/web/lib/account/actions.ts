@@ -141,7 +141,62 @@ async function ownSubscription(id: string) {
 }
 
 const NOT_FOUND: FormState = { error: 'We couldn’t find that Autoship. Please refresh the page.' }
-const FAILED: FormState = { error: 'Something went wrong. Please try again or give us a call.' }
+const PAUSED = 'This Autoship is paused. Resume it first, then change the schedule.'
+
+type AutoshipAction = 'update' | 'pause' | 'resume' | 'cancel'
+
+const FAILED: Record<AutoshipAction, string> = {
+  update: 'We couldn’t save your changes. Please try again or give us a call.',
+  pause: 'We couldn’t pause your Autoship. Please try again or give us a call.',
+  resume: 'We couldn’t resume your Autoship. Please try again or give us a call.',
+  cancel: 'We couldn’t cancel your Autoship. Please try again or give us a call.'
+}
+
+const CARD_CODES = new Set([
+  'card_declined',
+  'expired_card',
+  'insufficient_funds',
+  'incorrect_cvc',
+  'incorrect_number',
+  'authentication_required',
+  'payment_method_unactivated',
+  'missing'
+])
+const TEMPORARY_TYPES = new Set(['StripeConnectionError', 'StripeAPIError', 'StripeRateLimitError'])
+
+/** The fields of a Stripe error we read; anything else thrown comes back empty. */
+function stripeErrorInfo(error: unknown) {
+  const e = (typeof error === 'object' && error !== null ? error : {}) as Record<string, unknown>
+  return {
+    type: typeof e.type === 'string' ? e.type : '',
+    code: typeof e.code === 'string' ? e.code : '',
+    message: typeof e.message === 'string' ? e.message : '',
+    statusCode: typeof e.statusCode === 'number' ? e.statusCode : 0,
+    requestId: typeof e.requestId === 'string' ? e.requestId : null
+  }
+}
+
+/** Logs a failed Autoship change with Stripe's request id, for looking it up in the dashboard. */
+function logAutoshipError(error: unknown, action: AutoshipAction) {
+  const { requestId } = stripeErrorInfo(error)
+  console.error(`autoship ${action} failed`, { requestId }, error)
+}
+
+/** Turns a Stripe failure into a plain message for the customer; Stripe's own text never shows. */
+function autoshipErrorMessage(error: unknown, action: AutoshipAction): string {
+  const { type, code, message, statusCode } = stripeErrorInfo(error)
+  if (/paused/i.test(message)) return PAUSED
+  if (
+    type === 'StripeCardError' ||
+    CARD_CODES.has(code) ||
+    /payment (method|source)/i.test(message)
+  )
+    return 'Your card couldn’t be charged. Please update your card under Payment methods, then try again.'
+  if (code === 'resource_missing') return NOT_FOUND.error ?? FAILED[action]
+  if (TEMPORARY_TYPES.has(type) || statusCode >= 500 || code === 'rate_limit')
+    return 'Payments are temporarily unavailable. Please try again in a few minutes.'
+  return FAILED[action]
+}
 
 export async function pauseAutoship(_: FormState, form: FormData): Promise<FormState> {
   const found = await ownSubscription(str(form, 'id'))
@@ -150,8 +205,9 @@ export async function pauseAutoship(_: FormState, form: FormData): Promise<FormS
     await found.stripe.subscriptions.update(found.sub.id, {
       pause_collection: { behavior: 'void' }
     })
-  } catch {
-    return FAILED
+  } catch (error) {
+    logAutoshipError(error, 'pause')
+    return { error: autoshipErrorMessage(error, 'pause') }
   }
   refresh()
   return { done: true }
@@ -166,8 +222,9 @@ export async function resumeAutoship(_: FormState, form: FormData): Promise<Form
       // Paused on the old shop: its 100%-off coupon is the pause
       ...(hasPauseCoupon(found.sub) ? { discounts: '' } : {})
     })
-  } catch {
-    return FAILED
+  } catch (error) {
+    logAutoshipError(error, 'resume')
+    return { error: autoshipErrorMessage(error, 'resume') }
   }
   refresh()
   return { done: true }
@@ -178,8 +235,9 @@ export async function cancelAutoship(_: FormState, form: FormData): Promise<Form
   if (!found) return NOT_FOUND
   try {
     await found.stripe.subscriptions.cancel(found.sub.id)
-  } catch {
-    return FAILED
+  } catch (error) {
+    logAutoshipError(error, 'cancel')
+    return { error: autoshipErrorMessage(error, 'cancel') }
   }
   refresh()
   return { done: true }
@@ -209,6 +267,9 @@ export async function updateAutoship(_: FormState, form: FormData): Promise<Form
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) }
 
   const { sub, stripe: s } = found
+  // Setting trial_end makes Stripe create an invoice, which it refuses while paused
+  if (sub.pause_collection || hasPauseCoupon(sub) || sub.status === 'paused')
+    return { error: PAUSED }
   const schedule = clampSchedule({ interval: parsed.data.interval, count: parsed.data.count })
   // Orders go out around 9am Las Vegas time (16:00 UTC) on the chosen day
   const next = Math.floor(Date.parse(`${parsed.data.nextDate}T16:00:00Z`) / 1000)
@@ -252,8 +313,8 @@ export async function updateAutoship(_: FormState, form: FormData): Promise<Form
       metadata: { autoship_schedule: describeSchedule(schedule) }
     })
   } catch (error) {
-    console.error('autoship update failed', error)
-    return FAILED
+    logAutoshipError(error, 'update')
+    return { error: autoshipErrorMessage(error, 'update') }
   }
   refresh()
   return { done: true }
